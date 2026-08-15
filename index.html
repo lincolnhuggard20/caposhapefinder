@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capo Shape Finder</title>
+<style>
+  :root{
+    --shell:#1f3a2e;
+    --shell-dark:#162a21;
+    --cream:#f0e6d2;
+    --brass:#c9a227;
+    --brass-dim:#8a6f1f;
+    --led:#e6484a;
+    --led-dim:#5c2323;
+    --panel:#233f32;
+    --panel-line:#375648;
+    --mono: 'Courier New', Courier, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:24px 14px 60px;
+    background:
+      radial-gradient(circle at 20% -10%, #2c4d3d, transparent 60%),
+      #10201a;
+    font-family: Arial, Helvetica, sans-serif;
+    color:var(--cream);
+    display:flex;
+    justify-content:center;
+  }
+  .pedal{
+    width:100%;
+    max-width:640px;
+    background: linear-gradient(180deg, var(--shell) 0%, var(--shell-dark) 100%);
+    border-radius:18px;
+    padding:0;
+    position:relative;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+    border: 1px solid #0c1712;
+  }
+  .screw{
+    position:absolute;
+    width:10px;height:10px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 35%, #d8d8d8, #6b6b6b 70%, #333 100%);
+    box-shadow: inset 0 0 0 1px #222;
+  }
+  .screw::after{
+    content:"";
+    position:absolute;
+    top:50%; left:2px; right:2px;
+    height:1px;
+    background:#333;
+    transform: rotate(35deg);
+  }
+  .screw.tl{top:14px;left:14px;} .screw.tr{top:14px;right:14px;}
+  .screw.bl{bottom:14px;left:14px;} .screw.br{bottom:14px;right:14px;}
+
+  .pedal-header{
+    padding:34px 30px 18px;
+    text-align:center;
+    border-bottom:1px solid var(--panel-line);
+  }
+  .led{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--led);
+    margin:0 auto 14px;
+    box-shadow: 0 0 10px 2px rgba(230,72,74,0.75);
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:3px;
+    color:var(--brass);
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  h1{
+    margin:0;
+    font-size:26px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    font-weight:800;
+    font-stretch:condensed;
+    color:var(--cream);
+    text-shadow: 0 1px 0 rgba(0,0,0,0.4);
+  }
+  .tagline{
+    margin-top:10px;
+    font-size:13px;
+    color:#c7bda3;
+    line-height:1.5;
+    max-width:440px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+
+  .pedal-body{ padding:24px 22px 8px; }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:10px;
+    padding:18px 18px 20px;
+    margin-bottom:18px;
+  }
+  .panel h2{
+    font-size:13px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin:0 0 4px;
+    font-weight:700;
+  }
+  .panel p.hint{
+    font-size:12.5px;
+    color:#b7ad93;
+    margin:0 0 14px;
+    line-height:1.5;
+  }
+  label{
+    display:block;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:#9fb3a5;
+    margin-bottom:6px;
+  }
+  input[type=text], select{
+    width:100%;
+    background:#0f1e17;
+    border:1px solid #3b5a49;
+    color:var(--cream);
+    padding:10px 12px;
+    border-radius:6px;
+    font-size:15px;
+    font-family:var(--mono);
+    outline:none;
+  }
+  input[type=text]:focus, select:focus{
+    border-color:var(--brass);
+  }
+  .row{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .row > div{ flex:1; min-width:140px; }
+
+  button{
+    appearance:none;
+    border:none;
+    background: linear-gradient(180deg, var(--brass) 0%, var(--brass-dim) 100%);
+    color:#1c1404;
+    font-weight:800;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    font-size:13px;
+    padding:11px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    box-shadow: 0 2px 0 #6b551a, 0 6px 14px rgba(0,0,0,0.35);
+  }
+  button:active{ transform: translateY(2px); box-shadow: 0 0 0 #6b551a; }
+  button.secondary{
+    background:transparent;
+    color:var(--cream);
+    border:1px solid var(--panel-line);
+    box-shadow:none;
+    font-weight:700;
+  }
+
+  .results{ margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+  .result-card{
+    background:#0f1e17;
+    border:1px solid #3b5a49;
+    border-radius:8px;
+    padding:12px 14px;
+  }
+  .result-card.best{
+    border-color:var(--brass);
+    box-shadow: 0 0 0 1px var(--brass) inset;
+  }
+  .result-top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .fret-badge{
+    font-family:var(--mono);
+    font-weight:800;
+    font-size:16px;
+    color:var(--brass);
+  }
+  .rank-tag{
+    font-size:10px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:#8fae9c;
+  }
+  .quality-tag{
+    font-size:11px;
+    letter-spacing:0.5px;
+    color:#c7bda3;
+    margin-bottom:8px;
+  }
+  .shape-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .chip{
+    font-family:var(--mono);
+    font-size:12.5px;
+    background:#182f24;
+    border:1px solid #375648;
+    border-radius:5px;
+    padding:4px 8px;
+  }
+  .chip.easy{ border-color:#4f7a5f; color:#bfe6cc; }
+  .chip.medium{ border-color:var(--brass-dim); color:#ecd489; }
+  .chip.hard{ border-color:var(--led-dim); color:#f3a3a4; }
+  .chip .arrow{ opacity:0.55; margin:0 3px; }
+
+  .legend{
+    display:flex; gap:14px; flex-wrap:wrap;
+    font-size:11px; color:#9fb3a5; margin-top:14px;
+  }
+  .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .dot{ width:8px;height:8px;border-radius:50%; display:inline-block; }
+  .dot.easy{ background:#6fbf86; }
+  .dot.medium{ background:var(--brass); }
+  .dot.hard{ background:var(--led); }
+
+  .converter-output{
+    margin-top:14px;
+    background:#0f1e17;
+    border:1px solid #3b5a49;
+    border-radius:8px;
+    padding:14px;
+    font-family:var(--mono);
+    font-size:15px;
+    min-height:20px;
+  }
+  .converter-output .big{
+    font-size:22px;
+    font-weight:800;
+    color:var(--brass);
+  }
+  .converter-output .small{
+    font-size:11.5px;
+    color:#9fb3a5;
+    margin-top:4px;
+  }
+
+  .toggle-group{ display:flex; gap:8px; margin-bottom:14px; }
+  .toggle-group button{ flex:1; padding:9px 8px; font-size:11px; }
+  .toggle-group button.active{ background: linear-gradient(180deg, var(--brass) 0%, var(--brass-dim) 100%); color:#1c1404; }
+  .toggle-group button:not(.active){ background:transparent; border:1px solid var(--panel-line); color:#c7bda3; }
+
+  .footnote{
+    padding:6px 24px 26px;
+    font-size:11.5px;
+    line-height:1.6;
+    color:#8a9d90;
+    text-align:center;
+  }
+  .footnote strong{ color:#b7ceb9; }
+
+  .error{ color:#f3a3a4; font-size:12.5px; margin-top:8px; }
+
+  @media (max-width:420px){
+    h1{ font-size:21px; }
+    .pedal-body{ padding:20px 14px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="pedal">
+  <div class="screw tl"></div><div class="screw tr"></div>
+  <div class="screw bl"></div><div class="screw br"></div>
+
+  <div class="pedal-header">
+    <div class="led" id="led"></div>
+    <div class="eyebrow">Guitar Utility · Capo Transposer</div>
+    <h1>Capo Shape Finder</h1>
+    <p class="tagline">Enter the song's actual chords. It finds which capo fret lets you play the easiest open shapes — and converts between actual chords and shapes either direction.</p>
+  </div>
+
+  <div class="pedal-body">
+
+    <div class="panel">
+      <h2>Find the easiest capo</h2>
+      <p class="hint">List the song's real chords (comma or space separated), e.g. <em>F#m A E B</em>. Checks capo positions 0–9 and ranks them by how many land on open-friendly shapes.</p>
+      <label for="chordInput">Actual chords</label>
+      <input type="text" id="chordInput" placeholder="e.g. F#m, A, E, B, D">
+      <div style="height:12px"></div>
+      <button id="findBtn">Find easiest capo</button>
+      <div id="findError" class="error"></div>
+      <div class="results" id="results"></div>
+      <div class="legend">
+        <span><span class="dot easy"></span>Open shape</span>
+        <span><span class="dot medium"></span>F / B family (needs mini-barre)</span>
+        <span><span class="dot hard"></span>Sharp/flat root (needs barre)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Quick convert</h2>
+      <p class="hint">Work out one chord at a time.</p>
+      <div class="toggle-group">
+        <button id="modeActual" class="active">I know the actual chord</button>
+        <button id="modeShape">I know the shape I'm playing</button>
+      </div>
+      <div class="row">
+        <div>
+          <label id="convInputLabel">Actual chord</label>
+          <input type="text" id="convInput" placeholder="e.g. F#m">
+        </div>
+        <div>
+          <label>Capo fret</label>
+          <select id="convCapo"></select>
+        </div>
+      </div>
+      <button id="convertBtn" class="secondary">Convert</button>
+      <div id="convertError" class="error"></div>
+      <div class="converter-output" id="convertOutput" style="display:none;"></div>
+    </div>
+
+  </div>
+
+  <div class="footnote">
+    <strong>How this scores "easy":</strong> shapes rooted on C, D, E, G or A (the classic open-chord family) score easiest; F and B roots usually need a mini-barre; any sharp/flat root usually needs a full barre. This is a practical heuristic, not a rule of guitar physics — always trust your ears and hands over the ranking.
+  </div>
+</div>
+
+<script>
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLAT_TO_SHARP = {Db:'C#', Eb:'D#', Gb:'F#', Ab:'G#', Bb:'A#', Cb:'B', Fb:'E'};
+const EASY_ROOTS = ['C','D','E','G','A'];
+const MEDIUM_ROOTS = ['F','B'];
+const MAX_CAPO = 9;
+
+function noteIndex(root){
+  return NOTE_NAMES.indexOf(root);
+}
+
+function parseChord(raw){
+  const s = raw.trim();
+  if(!s) return null;
+  const m = s.match(/^([A-Ga-g])([#b]?)(.*)$/);
+  if(!m) return null;
+  let root = m[1].toUpperCase();
+  const accidental = m[2];
+  const quality = m[3] || '';
+  let noteName = root + accidental;
+  if(accidental === 'b'){
+    noteName = FLAT_TO_SHARP[root + 'b'] || (root + '#');
+  } else if(accidental === '#'){
+    noteName = root + '#';
+    if(!NOTE_NAMES.includes(noteName)){
+      // handle E#, B# etc.
+      const idx = (noteIndex(root) + 1) % 12;
+      noteName = NOTE_NAMES[idx];
+    }
+  }
+  const idx = noteIndex(noteName);
+  if(idx === -1) return null;
+  return { index: idx, quality: quality, original: s };
+}
+
+function shapeForCapo(chord, capo){
+  const idx = ((chord.index - capo) % 12 + 12) % 12;
+  return { index: idx, name: NOTE_NAMES[idx] + chord.quality };
+}
+
+function actualForCapoShape(shape, capo){
+  const idx = ((shape.index + capo) % 12 + 12) % 12;
+  return { index: idx, name: NOTE_NAMES[idx] + shape.quality };
+}
+
+function difficultyOf(rootIndex){
+  const name = NOTE_NAMES[rootIndex];
+  if(EASY_ROOTS.includes(name)) return 'easy';
+  if(MEDIUM_ROOTS.includes(name)) return 'medium';
+  return 'hard';
+}
+
+function scoreCapo(chords, capo){
+  let score = 0;
+  const shapes = chords.map(c => {
+    const shape = shapeForCapo(c, capo);
+    const diff = difficultyOf(shape.index);
+    score += diff === 'easy' ? 2 : diff === 'medium' ? 1 : 0;
+    return { actual: c.original, shapeName: shape.name, diff };
+  });
+  return { capo, score, shapes };
+}
+
+// ---- Finder ----
+document.getElementById('findBtn').addEventListener('click', () => {
+  const errEl = document.getElementById('findError');
+  const resultsEl = document.getElementById('results');
+  errEl.textContent = '';
+  resultsEl.innerHTML = '';
+
+  const raw = document.getElementById('chordInput').value;
+  const tokens = raw.split(/[,\s]+/).map(t => t.trim()).filter(Boolean);
+  if(tokens.length === 0){
+    errEl.textContent = 'Enter at least one chord.';
+    return;
+  }
+
+  const chords = [];
+  for(const t of tokens){
+    const c = parseChord(t);
+    if(!c){
+      errEl.textContent = `Couldn't read "${t}" as a chord (try things like F#m, A, Bm7, Dsus4).`;
+      return;
+    }
+    chords.push(c);
+  }
+
+  const scored = [];
+  for(let capo = 0; capo <= MAX_CAPO; capo++){
+    scored.push(scoreCapo(chords, capo));
+  }
+  scored.sort((a,b) => b.score - a.score || a.capo - b.capo);
+
+  const top = scored.slice(0, 4);
+  const maxScore = chords.length * 2;
+
+  top.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'result-card' + (i === 0 ? ' best' : '');
+    const easyCount = r.shapes.filter(s => s.diff === 'easy').length;
+    const mediumCount = r.shapes.filter(s => s.diff === 'medium').length;
+    const hardCount = r.shapes.filter(s => s.diff === 'hard').length;
+
+    let qualityLabel;
+    if(hardCount === 0 && mediumCount === 0) qualityLabel = 'All open shapes';
+    else if(hardCount === 0) qualityLabel = `Open shapes, ${mediumCount} mini-barre`;
+    else qualityLabel = `${easyCount} open, ${mediumCount} mini-barre, ${hardCount} full barre`;
+
+    const capoLabel = r.capo === 0 ? 'No capo' : `Capo fret ${r.capo}`;
+
+    card.innerHTML = `
+      <div class="result-top">
+        <div class="fret-badge">${capoLabel}</div>
+        <div class="rank-tag">${i === 0 ? 'Best match' : 'Score ' + r.score + '/' + maxScore}</div>
+      </div>
+      <div class="quality-tag">${qualityLabel}</div>
+      <div class="shape-list">
+        ${r.shapes.map(s => `<span class="chip ${s.diff}">${s.actual}<span class="arrow">→</span>${s.shapeName}</span>`).join('')}
+      </div>
+    `;
+    resultsEl.appendChild(card);
+  });
+
+  document.getElementById('led').style.boxShadow = '0 0 14px 4px rgba(230,72,74,0.95)';
+  setTimeout(() => { document.getElementById('led').style.boxShadow = '0 0 10px 2px rgba(230,72,74,0.75)'; }, 350);
+});
+
+// ---- Quick converter ----
+const capoSelect = document.getElementById('convCapo');
+for(let i = 0; i <= MAX_CAPO; i++){
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = i === 0 ? 'No capo' : `Fret ${i}`;
+  capoSelect.appendChild(opt);
+}
+capoSelect.value = 4;
+
+let convMode = 'actual'; // 'actual' -> shape, or 'shape' -> actual
+const modeActualBtn = document.getElementById('modeActual');
+const modeShapeBtn = document.getElementById('modeShape');
+const convInputLabel = document.getElementById('convInputLabel');
+const convInput = document.getElementById('convInput');
+
+modeActualBtn.addEventListener('click', () => {
+  convMode = 'actual';
+  modeActualBtn.classList.add('active');
+  modeShapeBtn.classList.remove('active');
+  convInputLabel.textContent = 'Actual chord';
+  convInput.placeholder = 'e.g. F#m';
+  document.getElementById('convertOutput').style.display = 'none';
+});
+modeShapeBtn.addEventListener('click', () => {
+  convMode = 'shape';
+  modeShapeBtn.classList.add('active');
+  modeActualBtn.classList.remove('active');
+  convInputLabel.textContent = 'Shape you finger';
+  convInput.placeholder = 'e.g. Dm';
+  document.getElementById('convertOutput').style.display = 'none';
+});
+
+document.getElementById('convertBtn').addEventListener('click', () => {
+  const errEl = document.getElementById('convertError');
+  const outEl = document.getElementById('convertOutput');
+  errEl.textContent = '';
+  outEl.style.display = 'none';
+
+  const raw = convInput.value;
+  const chord = parseChord(raw);
+  if(!chord){
+    errEl.textContent = `Couldn't read "${raw}" as a chord.`;
+    return;
+  }
+  const capo = parseInt(capoSelect.value, 10);
+
+  if(convMode === 'actual'){
+    const shape = shapeForCapo(chord, capo);
+    const diff = difficultyOf(shape.index);
+    outEl.innerHTML = `
+      <div class="big">${shape.name}</div>
+      <div class="small">Finger this shape with the capo on ${capo === 0 ? 'no capo' : 'fret ' + capo} to sound ${chord.original}. ${diff === 'easy' ? 'Open shape.' : diff === 'medium' ? 'Usually needs a mini-barre.' : 'Usually needs a full barre.'}</div>
+    `;
+  } else {
+    const actual = actualForCapoShape(chord, capo);
+    outEl.innerHTML = `
+      <div class="big">${actual.name}</div>
+      <div class="small">Playing the ${chord.original} shape with the capo on ${capo === 0 ? 'no capo' : 'fret ' + capo} actually sounds ${actual.name}.</div>
+    `;
+  }
+  outEl.style.display = 'block';
+});
+</script>
+</body>
+</html>
